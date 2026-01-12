@@ -1,0 +1,15 @@
+@import "tailwindcss";
+
+
+body {
+  background-color: black;
+  color: white;
+  background-image:
+    radial-gradient(ellipse at top, rgba(124, 58, 237, 0.1) 0%, transparent 50%),
+    radial-gradient(ellipse at bottom right, rgba(6, 182, 212, 0.05) 0%, transparent 50%);
+  min-height: 100vh;
+}
+
+html {
+  scrollbar-gutter: stable;
+}

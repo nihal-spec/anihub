@@ -1,0 +1,303 @@
+import React, { useEffect, useState } from "react"
+import { useNavigate, useParams } from "react-router-dom"
+import { getAnimeCharacters, getAnimeDetails } from "../api/animeApi"
+import { div, p, span } from "framer-motion/client"
+import { useDispatch, useSelector } from "react-redux"
+import { addToWatchlist, removeFromWatchlist } from "../store/watchListSlice"
+
+
+function AnimeDetails() {
+  const { id } = useParams()
+
+  const [animeDetails, setAnimeDetails] = useState(null)
+  const [characters, setCharacters] = useState([]);
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState(null)
+  const [ section, setSection] = useState('overview');
+  const navigate = useNavigate();
+
+  useEffect(() => {
+  const fetchData = async () => {
+    try {
+      setLoading(true)
+      setError(null)
+
+      const [detailsRes, charactersRes] = await Promise.all([
+        getAnimeDetails(id),
+        getAnimeCharacters(id),
+      ])
+
+      setAnimeDetails(detailsRes.data ?? detailsRes)
+      setCharacters(charactersRes.slice(0, 20))
+
+    } catch (err) {
+      console.error("Error fetching details:", err)
+      setError("Failed to load anime details")
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  fetchData()
+}, [id])
+
+useEffect(() => {
+  if (!loading) {
+    window.scrollTo(0, 0)
+  }
+}, [loading])
+
+const dispatch = useDispatch()
+
+const watchlist = useSelector((state) => state.watchlist.items)
+
+const isInWatchlist = animeDetails
+  ? watchlist.some((item) => item.mal_id === animeDetails.mal_id)
+  : false
+
+
+
+
+console.log(animeDetails)
+console.log(characters)
+
+
+  if (loading) {
+  return (
+    <div className="min-h-screen flex items-center justify-center">
+      <div className="w-14 h-14 border-4 border-pink-500 border-t-transparent rounded-full animate-spin"></div>
+    </div>
+  )
+}
+
+
+  if (error) {
+    return (
+      <p className="text-center text-red-500 mt-20">
+        {error}
+      </p>
+    )
+  }
+
+  if (!animeDetails) return null
+
+  const imageUrl =
+    animeDetails.images?.jpg?.large_image_url ||
+    animeDetails.images?.jpg?.image_url
+
+  return (
+    <div className="min-h-screen mx-auto p-10 ">
+
+      <div className="flex justify-between items-center mb-5">
+        <button
+          onClick={() => navigate("/")}
+          className="h-9 px-6 rounded-full bg-white/25 flex items-center justify-center shadow-md shadow-black/30 hover:shadow-lg transition"
+        >
+          Back
+        </button>
+
+        <button
+          onClick={() =>
+            isInWatchlist
+              ? dispatch(removeFromWatchlist(animeDetails.mal_id))
+              : dispatch(addToWatchlist(animeDetails))
+          }
+          className={`h-9 px-6 rounded-full text-sm font-medium flex items-center justify-center transition
+            ${
+              isInWatchlist
+                ? "bg-gray-700 text-white"
+                : "bg-pink-600 hover:bg-pink-700 text-white"
+            }
+          `}
+        >
+          {isInWatchlist ? "Remove from Watchlist" : "Add to Watchlist"}
+        </button>
+      </div>
+
+    
+
+    <div>
+      
+
+      <div className="grid md:grid-cols-12 gap-8 items-start">
+        <div className="md:col-span-4 lg:col-span-3"> 
+          <div className="w-full">
+            <img 
+              src={imageUrl} 
+              alt="Description" 
+              className="w-full h-[550px] md:h-[400px] lg:h-[420px]object-cover rounded-lg shadow-xl" 
+            />
+          </div>
+          <div className='mt-6 bg-gray-950 rounded-2xl space-y-3 p-4'>
+            <div className='flex justify-between'>
+              <span className=' font-light'>Type</span>
+              <span>{animeDetails.type}</span>
+            </div>
+
+            <div className='flex justify-between'>
+              <span className='font-light'>Episodes</span>
+              <span>{animeDetails.episodes || 'N/A'}</span>
+            </div>
+
+            <div className='flex justify-between'>
+              <span className=' font-light'>Status</span>
+              <span>{animeDetails.status}</span>
+            </div>
+
+            <div className='flex justify-between'>
+              <span className=' font-light'>Year</span>
+              <span>{animeDetails.year}</span>
+            </div>
+
+            <div className='flex justify-between'>
+              <span className=' font-light'>Duration</span>
+              <span>{animeDetails.duration}</span>
+            </div>
+
+            <div className='flex justify-between'>
+              <span className=' font-light'>Rating</span>
+              <span>{animeDetails.rating}</span>
+            </div>
+          </div>
+        </div>
+
+        {/* Right side */}
+
+        <div className="md:col-span-8 lg:col-span-9 prose prose-invert max-w-none"> 
+
+          <h3 className="md:text-5xl text-4xl font-bold mb-3">{animeDetails.title_english}</h3>
+          <p className="text-gray-400 md:text-2xl text:xl mb-4">{animeDetails.title_japanese}</p>
+
+          {animeDetails.genres && animeDetails.genres.length > 0 && (
+                <div className="flex flex-wrap gap-2 mb-6">
+                    {animeDetails.genres.map((genre) => (
+                        <span
+                            key={genre.mal_id}
+                            className="px-3 py-1.5 text-sm font-medium bg-primary-600/20 text-primary-300 
+                  rounded-full border border-primary-500/30"
+                        >
+                            {genre.name}
+                        </span>
+                    ))}
+                </div>
+            )}
+
+
+          {/* section button */}
+          
+          <div className="space-x-6 ">
+            <button 
+              onClick={()=> setSection('overview')}
+              className={section === "overview"
+                ? "text-pink-500 pb-2 border-b-2 border-pink-500"
+                : "text-gray-400 hover:text-white"
+              }
+            >
+              Overview
+            </button>
+
+            <button 
+              onClick={()=> setSection('characters')}
+              className={section === "characters"
+                ? "text-pink-500 pb-2 border-b-2 border-pink-500"
+                : "text-gray-400 hover:text-white"
+              }
+            >
+              Characters
+            </button>
+          </div>
+
+          <hr className="border-gray-700"/>
+
+
+          <div className="w-full mt-6">
+            {section === 'overview' ? (
+              <div>
+                
+                {animeDetails.synopsis && (
+                  <div className="mb-6">
+                    <h3 className="text-xl font-bold mb-3">Synopsis</h3>
+                    <p className="text-gray-400 ">{animeDetails.synopsis}</p>
+                  </div>
+                )}
+                
+
+                {animeDetails.studios.length>0 && (
+                  <div className=" mb-6">
+                    <h3 className="text-xl font-bold mb-3">Studios</h3>
+                    <div className="flex flex-wrap gap-2">
+                      {animeDetails.studios.map((studio) => (
+                        <span 
+                          key={studio.mal_id}
+                          className="px-3 py-1.5 text-sm bg-gray-900 rounded-lg text-gray-300"
+                        >
+                          {studio.name}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )}
+                
+
+                {animeDetails.background && (
+                  <div className=" mb-6">
+                    <h3 className="text-xl font-bold mb-3">Background</h3>
+                    <p className="text-gray-400 ">{animeDetails.background}</p>
+                  </div>
+                )}
+                
+
+                <div >
+                    <h3  className="text-xl font-bold mb-3">Trailer</h3>
+                    {animeDetails.trailer.embed_url && (
+                      <div className="relative w-full aspect-video rounded-xl overflow-hidden">
+                        <iframe
+                          src={animeDetails.trailer.embed_url}
+                          title="Anime Trailer"
+                          className="absolute inset-0 w-full h-full lg:w-3xl lg:h-[400px]"
+                          allowFullScreen
+                        />
+                      </div>
+                    )}
+                </div>
+                
+              </div>
+
+            ) : (
+              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 overflow-x-hidden">
+                {characters.map((char, index) => (
+                  <div 
+                    key={char.character.mal_id}
+                    className="rounded-xl bg-gray-900"
+                  >
+                      <div className="aspect-square overflow-hidden rounded-t-xl">
+                        <img 
+                          src={char.character.images.jpg.image_url} 
+                          alt={char.character.name}
+                          className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
+                        />
+                      </div>
+
+                      <div className="p-2">
+                        <h3 className="text-sm font-medium text-white truncate">
+                          {char.character.name}
+                        </h3>
+                        <p className="text-xs text-gray-400">{char.role}</p>
+                      </div>
+
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+
+        </div>
+      </div>
+    </div>
+
+    </div>
+
+  )
+}
+export default AnimeDetails;
