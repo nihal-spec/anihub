@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from "react"
 import { useNavigate, useParams } from "react-router-dom"
 import { getAnimeCharacters, getAnimeDetails } from "../api/animeApi"
-import { div, p, span } from "framer-motion/client"
 import { useDispatch, useSelector } from "react-redux"
 import { addToWatchlist, removeFromWatchlist } from "../store/watchListSlice"
 
@@ -22,13 +21,21 @@ function AnimeDetails() {
       setLoading(true)
       setError(null)
 
-      const [detailsRes, charactersRes] = await Promise.all([
+      const [detailsRes, charactersRes] = await Promise.allSettled([
         getAnimeDetails(id),
         getAnimeCharacters(id),
       ])
 
-      setAnimeDetails(detailsRes.data ?? detailsRes)
-      setCharacters(charactersRes.slice(0, 20))
+      if (detailsRes.status === "rejected") {
+        throw detailsRes.reason
+      }
+
+      setAnimeDetails(detailsRes.value)
+      setCharacters(
+        charactersRes.status === "fulfilled"
+          ? charactersRes.value.slice(0, 20)
+          : []
+      )
 
     } catch (err) {
       console.error("Error fetching details:", err)
@@ -265,7 +272,7 @@ console.log(characters)
 
             ) : (
               <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 overflow-x-hidden">
-                {characters.map((char, index) => (
+                {characters.map((char) => (
                   <div 
                     key={char.character.mal_id}
                     className="rounded-xl bg-gray-900"

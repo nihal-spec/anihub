@@ -17,31 +17,30 @@ function Home() {
 
   useEffect(() => {
     const fetchData = async () => {
-      try {
-        setLoading(true)
+      setLoading(true)
 
-        const [
-          trendingData,
-          popularData,
-          topRatedData,
-          newsData,
-        ] = await Promise.all([
-          getTrendingAnime(),
-          getPopularAnime(),
-          getTopAnime(),
-          getAnimeNews(),
-        ])
+      const results = await Promise.allSettled([
+        getTrendingAnime(),
+        getPopularAnime(),
+        getTopAnime(),
+        getAnimeNews(),
+      ])
 
-        setTrendingAnime(trendingData)
-        setPopularAnime(popularData)
-        setTopRatedAnime(topRatedData)
-        setNews(newsData)
+      const [trending, popular, topRated, animeNews] = results
 
-      } catch (error) {
-        console.error("Error fetching data:", error)
-      } finally {
-        setLoading(false)
-      }
+      if (trending.status === "fulfilled") setTrendingAnime(trending.value)
+      else console.error("Error fetching trending anime:", trending.reason)
+
+      if (popular.status === "fulfilled") setPopularAnime(popular.value)
+      else console.error("Error fetching popular anime:", popular.reason)
+
+      if (topRated.status === "fulfilled") setTopRatedAnime(topRated.value)
+      else console.error("Error fetching top anime:", topRated.reason)
+
+      if (animeNews.status === "fulfilled") setNews(animeNews.value)
+      else console.error("Error fetching anime news:", animeNews.reason)
+
+      setLoading(false)
     }
 
     fetchData()
@@ -55,6 +54,11 @@ function Home() {
   )
 }
 
+  const failedToLoad =
+    trendingAnime.length === 0 &&
+    popularAnime.length === 0 &&
+    topRatedAnime.length === 0
+
 
   return (
     <div className="pt-10 space-y-14">
@@ -63,6 +67,18 @@ function Home() {
         news={news}
         backgrounds={trendingAnime}
       />
+
+      {failedToLoad && (
+        <div className="mx-8 rounded-xl border border-white/10 bg-white/5 p-6 text-center">
+          <p className="text-white">Anime data is temporarily unavailable.</p>
+          <button
+            onClick={() => window.location.reload()}
+            className="mt-4 rounded-full bg-pink-600 px-5 py-2 text-sm font-medium text-white"
+          >
+            Try again
+          </button>
+        </div>
+      )}
 
       <AnimeCard title="Trending Now" anime={trendingAnime} type="trending" />
       <AnimeCard title="Popular" anime={popularAnime} type="popular" />

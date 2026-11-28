@@ -18,15 +18,20 @@ function ViewAll() {
   useEffect(() => {
     const fetchData = async () => {
       setLoading(true)
+      try {
+        let data = []
 
-      let data = []
+        if (type === "trending") data = await getTrendingAnime()
+        if (type === "popular") data = await getPopularAnime()
+        if (type === "top") data = await getTopAnime()
 
-      if (type === "trending") data = await getTrendingAnime()
-      if (type === "popular") data = await getPopularAnime()
-      if (type === "top") data = await getTopAnime()
-
-      setAnime(data)
-      setLoading(false)
+        setAnime(data)
+      } catch (error) {
+        console.error("Error fetching anime:", error)
+        setAnime([])
+      } finally {
+        setLoading(false)
+      }
     }
 
     fetchData()

@@ -24,7 +24,7 @@ function Search() {
         const data = await searchAnime(query, 1, 24)
 
         setResults(data || [])
-        setTotalResults(data.pagination?.items?.count || data.length)
+        setTotalResults(data?.length || 0)
 
       } catch (error) {
         console.error("Error searching anime:", error)
