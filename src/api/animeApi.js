@@ -2,7 +2,7 @@ import axios from "axios"
 
 const api = axios.create({
   baseURL: "https://api.jikan.moe/v4",
-  timeout: 15000,
+  timeout: 6000,
 })
 
 const cache = new Map()
@@ -10,13 +10,13 @@ let requestQueue = Promise.resolve()
 
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
-const fallbackAnime = [
-  { mal_id: 52991, title: "Frieren: Beyond Journey's End", year: 2023, episodes: 28, images: { jpg: { image_url: "https://placehold.co/400x600/1a1a1a/ec4899?text=Frieren", large_image_url: "https://placehold.co/400x600/1a1a1a/ec4899?text=Frieren" } } },
-  { mal_id: 52299, title: "Solo Leveling", year: 2024, episodes: 12, images: { jpg: { image_url: "https://placehold.co/400x600/1a1a1a/ec4899?text=Solo+Leveling", large_image_url: "https://placehold.co/400x600/1a1a1a/ec4899?text=Solo+Leveling" } } },
-  { mal_id: 57334, title: "Dandadan", year: 2024, episodes: 12, images: { jpg: { image_url: "https://placehold.co/400x600/1a1a1a/ec4899?text=Dandadan", large_image_url: "https://placehold.co/400x600/1a1a1a/ec4899?text=Dandadan" } } },
-  { mal_id: 40748, title: "Jujutsu Kaisen", year: 2020, episodes: 24, images: { jpg: { image_url: "https://placehold.co/400x600/1a1a1a/ec4899?text=Jujutsu+Kaisen", large_image_url: "https://placehold.co/400x600/1a1a1a/ec4899?text=Jujutsu+Kaisen" } } },
-  { mal_id: 44511, title: "Chainsaw Man", year: 2022, episodes: 12, images: { jpg: { image_url: "https://placehold.co/400x600/1a1a1a/ec4899?text=Chainsaw+Man", large_image_url: "https://placehold.co/400x600/1a1a1a/ec4899?text=Chainsaw+Man" } } },
-  { mal_id: 38000, title: "Demon Slayer", year: 2019, episodes: 26, images: { jpg: { image_url: "https://placehold.co/400x600/1a1a1a/ec4899?text=Demon+Slayer", large_image_url: "https://placehold.co/400x600/1a1a1a/ec4899?text=Demon+Slayer" } } },
+export const fallbackAnime = [
+  { mal_id: 52991, title: "Frieren: Beyond Journey's End", year: 2023, episodes: 28, images: { jpg: { image_url: "/anime-placeholder.svg", large_image_url: "/anime-placeholder.svg" } } },
+  { mal_id: 52299, title: "Solo Leveling", year: 2024, episodes: 12, images: { jpg: { image_url: "/anime-placeholder.svg", large_image_url: "/anime-placeholder.svg" } } },
+  { mal_id: 57334, title: "Dandadan", year: 2024, episodes: 12, images: { jpg: { image_url: "/anime-placeholder.svg", large_image_url: "/anime-placeholder.svg" } } },
+  { mal_id: 40748, title: "Jujutsu Kaisen", year: 2020, episodes: 24, images: { jpg: { image_url: "/anime-placeholder.svg", large_image_url: "/anime-placeholder.svg" } } },
+  { mal_id: 44511, title: "Chainsaw Man", year: 2022, episodes: 12, images: { jpg: { image_url: "/anime-placeholder.svg", large_image_url: "/anime-placeholder.svg" } } },
+  { mal_id: 38000, title: "Demon Slayer", year: 2019, episodes: 26, images: { jpg: { image_url: "/anime-placeholder.svg", large_image_url: "/anime-placeholder.svg" } } },
 ]
 
 const jikanGet = (url, config) => {
@@ -27,17 +27,15 @@ const jikanGet = (url, config) => {
   }
 
   const request = requestQueue.then(async () => {
-    for (let attempt = 0; attempt < 3; attempt += 1) {
+    for (let attempt = 0; attempt < 2; attempt += 1) {
       try {
         const res = await api.get(url, config)
-        await wait(350)
         return res.data.data
       } catch (error) {
-        const status = error.response?.status
-        if (status !== 429 && status !== 502 && status !== 503 && status !== 504) {
+        if (error.response?.status !== 429 || attempt === 1) {
           throw error
         }
-        await wait(1000 * (attempt + 1))
+        await wait(1000)
       }
     }
     throw new Error("Jikan API is temporarily unavailable")
@@ -47,6 +45,16 @@ const jikanGet = (url, config) => {
   requestQueue = request.catch(() => undefined)
   request.catch(() => cache.delete(cacheKey))
   return request
+}
+
+export const getHomeAnimeFeed = async () => {
+  const anime = await jikanGet("/top/anime", { params: { limit: 25 } })
+
+  return {
+    trending: [...anime].sort((a, b) => (b.members || 0) - (a.members || 0)).slice(0, 10),
+    popular: [...anime].sort((a, b) => (a.popularity || Infinity) - (b.popularity || Infinity)).slice(0, 10),
+    topRated: [...anime].sort((a, b) => (b.score || 0) - (a.score || 0)).slice(0, 10),
+  }
 }
 
 // Trending
@@ -96,7 +104,7 @@ export const getAnimeNews = async () => {
     const res = await axios.get(
       "https://api.rss2json.com/v1/api.json",
       {
-        timeout: 10000,
+        timeout: 5000,
         params: {
           rss_url: "https://www.animenewsnetwork.com/news/rss.xml"
         }

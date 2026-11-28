@@ -46,8 +46,18 @@ function AnimeCard({ title, anime, type }) {
               >
               
               <img
-                src={items.images.jpg.image_url}
+                src={
+                  items.images?.webp?.image_url ||
+                  items.images?.jpg?.image_url ||
+                  "/anime-placeholder.svg"
+                }
                 alt={items.title}
+                loading="lazy"
+                decoding="async"
+                onError={(event) => {
+                  event.currentTarget.onerror = null
+                  event.currentTarget.src = "/anime-placeholder.svg"
+                }}
                 className="h-70 w-full object-cover"
               />
 

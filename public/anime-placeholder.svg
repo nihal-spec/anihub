@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 600" role="img" aria-label="Anime artwork placeholder">
+  <defs>
+    <linearGradient id="background" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#331052"/>
+      <stop offset="1" stop-color="#090910"/>
+    </linearGradient>
+    <linearGradient id="glow" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ec4899" stop-opacity=".8"/>
+      <stop offset="1" stop-color="#7c3aed" stop-opacity=".1"/>
+    </linearGradient>
+  </defs>
+  <rect width="400" height="600" fill="url(#background)"/>
+  <circle cx="200" cy="248" r="152" fill="url(#glow)" opacity=".55"/>
+  <path d="M66 600c9-118 68-182 134-182s125 64 134 182" fill="#11101d"/>
+  <path d="M117 260c0-75 34-123 83-123 52 0 83 48 83 123l-26 94H143z" fill="#171421"/>
+  <path d="M116 225c6-81 34-130 84-130 57 0 86 55 84 134l-38-48-36 20-30-34-36 65z" fill="#ec4899"/>
+  <path d="M162 259h22m32 0h22" stroke="#f8fafc" stroke-width="8" stroke-linecap="round"/>
+  <path d="M183 315c12 10 23 10 35 0" fill="none" stroke="#f8fafc" stroke-width="5" stroke-linecap="round"/>
+  <path d="M41 80h38m-19-19v38M321 390h38m-19-19v38" stroke="#f9a8d4" stroke-opacity=".7" stroke-width="3"/>
+  <text x="200" y="540" fill="#fff" fill-opacity=".85" font-family="Arial,sans-serif" font-size="18" letter-spacing="5" text-anchor="middle">ANIHUB</text>
+</svg>

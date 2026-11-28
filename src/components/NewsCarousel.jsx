@@ -24,8 +24,9 @@ function NewsCarousel({ news = [], backgrounds = [] }) {
     >
       {news.map((item, index) => {
         const bgImage =
+          backgrounds[index % backgrounds.length]?.images?.webp?.large_image_url ||
           backgrounds[index % backgrounds.length]?.images?.jpg?.large_image_url
-          || "/fallback.jpg"
+          || "/anime-placeholder.svg"
 
         return (
           <SwiperSlide key={item.guid || item.link || index}>
@@ -34,6 +35,10 @@ function NewsCarousel({ news = [], backgrounds = [] }) {
               <img
                 src={bgImage}
                 alt="Anime background"
+                onError={(event) => {
+                  event.currentTarget.onerror = null
+                  event.currentTarget.src = "/anime-placeholder.svg"
+                }}
                 className="absolute inset-0 w-full h-full object-cover"
               />
 
