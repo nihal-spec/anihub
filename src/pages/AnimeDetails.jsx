@@ -1,6 +1,11 @@
 import React, { useEffect, useState } from "react"
 import { useLocation, useNavigate, useParams } from "react-router-dom"
-import { fallbackAnime, getAnimeCharacters, getAnimeDetails } from "../api/animeApi"
+import {
+  fallbackAnime,
+  getCachedAnime,
+  getAnimeCharacters,
+  getAnimeDetails,
+} from "../api/animeApi"
 import { useDispatch, useSelector } from "react-redux"
 import { addToWatchlist, removeFromWatchlist } from "../store/watchListSlice"
 
@@ -11,6 +16,7 @@ function AnimeDetails() {
   const fallbackDetails =
     location.state?.anime ||
     fallbackAnime.find((anime) => String(anime.mal_id) === id) ||
+    getCachedAnime(id) ||
     null
 
   const [animeDetails, setAnimeDetails] = useState(fallbackDetails)
@@ -28,6 +34,11 @@ function AnimeDetails() {
     setAnimeDetails(fallbackDetails)
     setCharacters([])
     setError(null)
+
+    if (fallbackDetails && !fallbackDetails.id) {
+      setLoading(false)
+      return
+    }
 
       const [detailsRes, charactersRes] = await Promise.allSettled([
         getAnimeDetails(id),

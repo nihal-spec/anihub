@@ -77,12 +77,16 @@ function Search() {
         {results.map((anime) => (
           <div
             key={anime.mal_id}
-            onClick={() => navigate(`/anime/${anime.mal_id}`)}
+            onClick={() => navigate(`/anime/${anime.mal_id}`, { state: { anime } })}
             className="cursor-pointer group"
           >
             <img
-              src={anime.images.jpg.image_url}
+              src={anime.images?.webp?.image_url || anime.images?.jpg?.image_url || "/anime-placeholder.svg"}
               alt={anime.title}
+              onError={(event) => {
+                event.currentTarget.onerror = null
+                event.currentTarget.src = "/anime-placeholder.svg"
+              }}
               className="w-full h-[260px] object-cover rounded-lg group-hover:scale-105 transition"
             />
 

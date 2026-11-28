@@ -70,15 +70,19 @@ function ViewAll() {
       <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-6">
         {anime.map(items => (
           <div key={`${type}-${items.mal_id}`}
-              onClick={()=> navigate(`/anime/${items.mal_id}`)}
+              onClick={() => navigate(`/anime/${items.mal_id}`, { state: { anime: items } })}
           >
             
             <div className="bg-[#1a1a1a] rounded-xl overflow-hidden hover:scale-105 transition-transform duration-300 h-95"
               >
               
               <img
-                src={items.images.jpg.image_url}
+                src={items.images?.webp?.image_url || items.images?.jpg?.image_url || "/anime-placeholder.svg"}
                 alt={items.title}
+                onError={(event) => {
+                  event.currentTarget.onerror = null
+                  event.currentTarget.src = "/anime-placeholder.svg"
+                }}
                 className="h-70 w-full object-cover"
               />
 

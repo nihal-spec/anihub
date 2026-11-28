@@ -7,7 +7,7 @@ AniHub is a React-based anime information web application that allows users to e
 - Tailwind CSS
 - Redux Toolkit
 - React Router
-- Jikan API
+- AniList GraphQL API
 
 ## Features
 - Trending / Popular / Top-rated anime
@@ -16,6 +16,9 @@ AniHub is a React-based anime information web application that allows users to e
 - Anime details page
 - Watchlist using Redux
 - Responsive UI
+- Local anime poster fallback and API response caching
+
+AniList requests use the same-origin `/api/anime` endpoint, which proxies and caches public catalog requests. Vite serves the same endpoint through local middleware during development.
 
 ## API
 Data powered by Jikan API (MyAnimeList)
