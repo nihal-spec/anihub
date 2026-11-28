@@ -1,52 +1,61 @@
 import React, { useEffect, useState } from "react"
-import { useNavigate, useParams } from "react-router-dom"
-import { getAnimeCharacters, getAnimeDetails } from "../api/animeApi"
+import { useLocation, useNavigate, useParams } from "react-router-dom"
+import { fallbackAnime, getAnimeCharacters, getAnimeDetails } from "../api/animeApi"
 import { useDispatch, useSelector } from "react-redux"
 import { addToWatchlist, removeFromWatchlist } from "../store/watchListSlice"
 
 
 function AnimeDetails() {
   const { id } = useParams()
+  const location = useLocation()
+  const fallbackDetails =
+    location.state?.anime ||
+    fallbackAnime.find((anime) => String(anime.mal_id) === id) ||
+    null
 
-  const [animeDetails, setAnimeDetails] = useState(null)
+  const [animeDetails, setAnimeDetails] = useState(fallbackDetails)
   const [characters, setCharacters] = useState([]);
-  const [loading, setLoading] = useState(true)
+  const [loading, setLoading] = useState(!fallbackDetails)
   const [error, setError] = useState(null)
   const [ section, setSection] = useState('overview');
   const navigate = useNavigate();
 
   useEffect(() => {
+  let active = true
+
   const fetchData = async () => {
-    try {
-      setLoading(true)
-      setError(null)
+    setLoading(!fallbackDetails)
+    setAnimeDetails(fallbackDetails)
+    setCharacters([])
+    setError(null)
 
       const [detailsRes, charactersRes] = await Promise.allSettled([
         getAnimeDetails(id),
         getAnimeCharacters(id),
       ])
 
-      if (detailsRes.status === "rejected") {
-        throw detailsRes.reason
+    if (!active) return
+
+    if (detailsRes.status === "fulfilled") {
+      setAnimeDetails(detailsRes.value)
+    } else if (!fallbackDetails) {
+      console.error("Error fetching anime details:", detailsRes.reason)
+      setError("Failed to load anime details")
       }
 
-      setAnimeDetails(detailsRes.value)
-      setCharacters(
-        charactersRes.status === "fulfilled"
-          ? charactersRes.value.slice(0, 20)
-          : []
-      )
-
-    } catch (err) {
-      console.error("Error fetching details:", err)
-      setError("Failed to load anime details")
-    } finally {
+    if (charactersRes.status === "fulfilled") {
+      setCharacters(charactersRes.value.slice(0, 20))
+    } else {
+      console.error("Error fetching anime characters:", charactersRes.reason)
+    }
       setLoading(false)
     }
-  }
 
   fetchData()
-}, [id])
+  return () => {
+    active = false
+  }
+  }, [id, fallbackDetails])
 
 useEffect(() => {
   if (!loading) {
@@ -65,10 +74,6 @@ const isInWatchlist = animeDetails
 
 
 
-console.log(animeDetails)
-console.log(characters)
-
-
   if (loading) {
   return (
     <div className="min-h-screen flex items-center justify-center">
@@ -80,9 +85,15 @@ console.log(characters)
 
   if (error) {
     return (
-      <p className="text-center text-red-500 mt-20">
-        {error}
-      </p>
+      <div className="mt-20 text-center">
+        <p className="text-red-500">{error}</p>
+        <button
+          onClick={() => navigate("/")}
+          className="mt-5 rounded-full bg-pink-600 px-5 py-2 text-white"
+        >
+          Back to home
+        </button>
+      </div>
     )
   }
 
@@ -131,7 +142,11 @@ console.log(characters)
           <div className="w-full">
             <img 
               src={imageUrl} 
-              alt="Description" 
+              alt={animeDetails.title || animeDetails.title_english || "Anime poster"}
+              onError={(event) => {
+                event.currentTarget.onerror = null
+                event.currentTarget.src = "/anime-placeholder.svg"
+              }}
               className="w-full h-[550px] md:h-[400px] lg:h-[420px]object-cover rounded-lg shadow-xl" 
             />
           </div>
@@ -172,8 +187,10 @@ console.log(characters)
 
         <div className="md:col-span-8 lg:col-span-9 prose prose-invert max-w-none"> 
 
-          <h3 className="md:text-5xl text-4xl font-bold mb-3">{animeDetails.title_english}</h3>
-          <p className="text-gray-400 md:text-2xl text:xl mb-4">{animeDetails.title_japanese}</p>
+          <h3 className="md:text-5xl text-4xl font-bold mb-3">{animeDetails.title_english || animeDetails.title}</h3>
+          {animeDetails.title_japanese && (
+            <p className="text-gray-400 md:text-2xl text:xl mb-4">{animeDetails.title_japanese}</p>
+          )}
 
           {animeDetails.genres && animeDetails.genres.length > 0 && (
                 <div className="flex flex-wrap gap-2 mb-6">
@@ -229,7 +246,7 @@ console.log(characters)
                 )}
                 
 
-                {animeDetails.studios.length>0 && (
+                {animeDetails.studios?.length > 0 && (
                   <div className=" mb-6">
                     <h3 className="text-xl font-bold mb-3">Studios</h3>
                     <div className="flex flex-wrap gap-2">
@@ -256,7 +273,7 @@ console.log(characters)
 
                 <div >
                     <h3  className="text-xl font-bold mb-3">Trailer</h3>
-                    {animeDetails.trailer.embed_url && (
+                    {animeDetails.trailer?.embed_url && (
                       <div className="relative w-full aspect-video rounded-xl overflow-hidden">
                         <iframe
                           src={animeDetails.trailer.embed_url}
@@ -279,8 +296,12 @@ console.log(characters)
                   >
                       <div className="aspect-square overflow-hidden rounded-t-xl">
                         <img 
-                          src={char.character.images.jpg.image_url} 
+                          src={char.character.images?.webp?.image_url || char.character.images?.jpg?.image_url || "/anime-placeholder.svg"}
                           alt={char.character.name}
+                          onError={(event) => {
+                            event.currentTarget.onerror = null
+                            event.currentTarget.src = "/anime-placeholder.svg"
+                          }}
                           className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
                         />
                       </div>
@@ -294,6 +315,9 @@ console.log(characters)
 
                   </div>
                 ))}
+                {characters.length === 0 && (
+                  <p className="col-span-full text-gray-400">Character information is unavailable offline.</p>
+                )}
               </div>
             )}
           </div>

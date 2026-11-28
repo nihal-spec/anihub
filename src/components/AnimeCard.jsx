@@ -39,7 +39,7 @@ function AnimeCard({ title, anime, type }) {
       >
         {anime.map((items) => (
           <SwiperSlide key={`${title}-${items.mal_id}`}
-              onClick={()=> navigate(`/anime/${items.mal_id}`)}
+              onClick={() => navigate(`/anime/${items.mal_id}`, { state: { anime: items } })}
           >
             
             <div className="bg-[#1a1a1a] rounded-xl overflow-hidden hover:scale-105 transition-transform duration-300 h-100"
